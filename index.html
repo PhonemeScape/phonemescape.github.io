@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenHuman 135 Curve Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0f11;
+      --bg2: #13161a;
+      --bg3: #1b1f25;
+      --border: #252a32;
+      --border2: #2e3540;
+      --text: #d4d8de;
+      --text2: #8a9099;
+      --text3: #505866;
+      --accent: #4a9eff;
+      --accent-dim: rgba(74, 158, 255, 0.10);
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'IBM Plex Sans', sans-serif;
+      --radius: 6px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      grid-template-rows: 56px 1fr;
+      grid-template-areas:
+        "header header"
+        "sidebar main";
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      grid-area: header;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 10;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .logo-mark {
+      width: 26px;
+      height: 26px;
+      border: 1.5px solid var(--accent);
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+    }
+
+    .logo-mark svg {
+      display: block;
+    }
+
+    .logo-text {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+    }
+
+    .logo-text span {
+      display: block;
+      font-size: 10px;
+      color: var(--text3);
+      font-weight: 400;
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 380px;
+      position: relative;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text3);
+      pointer-events: none;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px 10px 7px 32px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .search-wrap input::placeholder {
+      color: var(--text3);
+    }
+
+    .search-wrap input:focus {
+      border-color: var(--accent);
+    }
+
+    .header-stats {
+      display: flex;
+      gap: 1px;
+      margin-left: auto;
+      background: var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .hstat {
+      padding: 5px 14px;
+      background: var(--bg3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .hstat-n {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .hstat-l {
+      font-size: 9px;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      white-space: nowrap;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      grid-area: sidebar;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .sidebar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 2px;
+    }
+
+    .sidebar-label {
+      font-size: 9px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--text3);
+      padding: 4px 14px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      cursor: pointer;
+      border-left: 2px solid transparent;
+      transition: background .1s, border-color .1s;
+      user-select: none;
+    }
+
+    .nav-item:hover {
+      background: var(--bg3);
+    }
+
+    .nav-item.active {
+      background: var(--accent-dim);
+      border-left-color: var(--accent);
+    }
+
+    .nav-item.active .nav-name {
+      color: var(--accent);
+    }
+
+    .nav-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .nav-name {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text2);
+      flex: 1;
+    }
+
+    .nav-count {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text3);
+    }
+
+    /* ── MAIN ── */
+    main {
+      grid-area: main;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    main::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    main::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    main::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 3px;
+    }
+
+    /* ── REGION BLOCK ── */
+    .region-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rh {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rbadge {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .rtitle {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .rsub {
+      font-size: 11px;
+      color: var(--text3);
+      margin-left: 2px;
+    }
+
+    /* ── CURVE GRID ── */
+    .cgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 4px;
+    }
+
+    .cc {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 11px;
+      cursor: pointer;
+      transition: border-color .12s, background .12s;
+    }
+
+    .cc:hover {
+      border-color: var(--border2);
+      background: var(--bg3);
+    }
+
+    .cc.open {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .ct {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .cid {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text3);
+      min-width: 24px;
+      flex-shrink: 0;
+    }
+
+    .cname {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ctag {
+      font-family: var(--mono);
+      font-size: 9px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: var(--bg3);
+      color: var(--text3);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cc.open .ctag {
+      background: rgba(74, 158, 255, 0.08);
+      border-color: rgba(74, 158, 255, 0.25);
+      color: var(--accent);
+    }
+
+    .crange {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text3);
+      flex-shrink: 0;
+    }
+
+    .cdet {
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height .18s ease, opacity .15s ease;
+      opacity: 0;
+    }
+
+    .cdet.open {
+      max-height: 90px;
+      opacity: 1;
+    }
+
+    .cdi {
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .artic-note {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--text3);
+      margin-top: 4px;
+    }
+
+    /* ── EMPTY ── */
+    .empty {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text3);
+      padding: 3rem 0;
+      text-align: center;
+    }
+
+    /* ── SCROLLBAR global ── */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border2) transparent;
+    }
+  </style>
+</head>
+
+<body>
+  <h1 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">MetaHuman 135
+    Curve Explorer</h1>
+
+  <div class="layout">
+
+    <!-- HEADER -->
+    <header>
+      <div class="logo">
+        <div class="logo-mark">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <circle cx="7" cy="5" r="2.5" stroke="#4a9eff" stroke-width="1.2" />
+            <path d="M2 12c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke="#4a9eff" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="logo-text">
+          MetaHuman Curves
+          <span>135 Animation Channels</span>
+        </div>
+      </div>
+
+      <div class="header-divider"></div>
+
+      <div class="search-wrap">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="5.5" cy="5.5" r="4" />
+          <line x1="8.5" y1="8.5" x2="12" y2="12" />
+        </svg>
+        <input id="srch" type="text" placeholder="search curve, region, ARTIC channel…" autocomplete="off"
+          spellcheck="false" />
+      </div>
+
+      <div class="header-stats">
+        <div class="hstat"><span class="hstat-n">135</span><span class="hstat-l">total</span></div>
+        <div class="hstat"><span class="hstat-n" id="st-vis">135</span><span class="hstat-l">visible</span></div>
+        <div class="hstat"><span class="hstat-n">9</span><span class="hstat-l">regions</span></div>
+        <div class="hstat"><span class="hstat-n">48</span><span class="hstat-l">ARTIC</span></div>
+      </div>
+    </header>
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-label">Regions</div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main id="content"></main>
+
+  </div>
+
+  <script>
+    const REGIONS = [
+      { id: "jaw", label: "Jaw", color: "#0e2036", textColor: "#4a9eff", borderColor: "#1a3a5c", desc: "4 curves · jaw translation and rotation" },
+      { id: "lips", label: "Lips", color: "#201508", textColor: "#e8903a", borderColor: "#3d2208", desc: "38 curves · aperture, shape, compression, corners" },
+      { id: "tongue", label: "Tongue", color: "#0e1f0a", textColor: "#6ec44a", borderColor: "#1a3a10", desc: "8 curves · body, tip, root" },
+      { id: "cheeks", label: "Cheeks", color: "#200a14", textColor: "#e06090", borderColor: "#3d1226", desc: "10 curves · puff, suck, raise, compress" },
+      { id: "nose", label: "Nose", color: "#191710", textColor: "#b8b29a", borderColor: "#2e2c20", desc: "8 curves · flare, wrinkle, sneer" },
+      { id: "eyes", label: "Eyes", color: "#100f22", textColor: "#8b84ec", borderColor: "#201e3e", desc: "28 curves · blink, squint, widen, wide" },
+      { id: "brow", label: "Brow", color: "#081a14", textColor: "#3dcaa0", borderColor: "#103226", desc: "16 curves · raise, furrow, inner, outer" },
+      { id: "neck", label: "Neck & jaw secondary", color: "#1f0e08", textColor: "#e07050", borderColor: "#3a1a0e", desc: "8 curves · neck, chin, dimple" },
+      { id: "misc", label: "Misc & global", color: "#111211", textColor: "#888880", borderColor: "#222420", desc: "15 curves · head pose, gaze, blink rate, phonemes" },
+    ];
+
+    const CURVES = [
+      { i: 1, r: "jaw", n: "jawOpen", rng: "0–1", desc: "Primary vertical jaw rotation. Main driver of vowel height.", artic: "S01 jaw_open" },
+      { i: 2, r: "jaw", n: "jawForward", rng: "0–1", desc: "Anterior jaw protrusion.", artic: "S02 jaw_protrude (+)" },
+      { i: 3, r: "jaw", n: "jawLeft", rng: "0–1", desc: "Left lateral jaw translation.", artic: "S03 jaw_lateral (-)" },
+      { i: 4, r: "jaw", n: "jawRight", rng: "0–1", desc: "Right lateral jaw translation.", artic: "S03 jaw_lateral (+)" },
+
+      { i: 5, r: "lips", n: "mouthFunnel", rng: "0–1", desc: "Full lip funnel — rounding + forward projection combined.", artic: "S05 lip_rounding" },
+      { i: 6, r: "lips", n: "mouthPucker", rng: "0–1", desc: "Strong circular pursing; /w/ /u/ extremes.", artic: "S05 lip_rounding (high)" },
+      { i: 7, r: "lips", n: "mouthLeft", rng: "0–1", desc: "Lateral mouth shift left.", artic: "S10 lip_asymmetry (-)" },
+      { i: 8, r: "lips", n: "mouthRight", rng: "0–1", desc: "Lateral mouth shift right.", artic: "S10 lip_asymmetry (+)" },
+      { i: 9, r: "lips", n: "mouthRollUpper", rng: "0–1", desc: "Upper lip rolls inward over teeth.", artic: "S07 lip_compression (partial)" },
+      { i: 10, r: "lips", n: "mouthRollLower", rng: "0–1", desc: "Lower lip rolls inward.", artic: "S07 lip_compression (partial)" },
+      { i: 11, r: "lips", n: "mouthShrugUpper", rng: "0–1", desc: "Upper lip elevates independent of smile.", artic: "S09 upper_lip_raise" },
+      { i: 12, r: "lips", n: "mouthShrugLower", rng: "0–1", desc: "Lower lip depresses independently.", artic: "S04 lip_aperture (partial)" },
+      { i: 13, r: "lips", n: "mouthClose", rng: "0–1", desc: "Lip seal without jaw movement.", artic: "S04 lip_aperture (0)" },
+      { i: 14, r: "lips", n: "mouthUpperUpLeft", rng: "0–1", desc: "Upper lip corners lift left — sneer subcomponent.", artic: "E10 sneer (L)" },
+      { i: 15, r: "lips", n: "mouthUpperUpRight", rng: "0–1", desc: "Upper lip corners lift right.", artic: "E10 sneer (R)" },
+      { i: 16, r: "lips", n: "mouthLowerDownLeft", rng: "0–1", desc: "Lower lip depresses left — disgust, open vowels.", artic: "E09 frown (partial)" },
+      { i: 17, r: "lips", n: "mouthLowerDownRight", rng: "0–1", desc: "Lower lip depresses right.", artic: "E09 frown (partial)" },
+      { i: 18, r: "lips", n: "mouthSmileLeft", rng: "0–1", desc: "Zygomaticus pull left — emotional smile.", artic: "E08 smile (L)" },
+      { i: 19, r: "lips", n: "mouthSmileRight", rng: "0–1", desc: "Zygomaticus pull right.", artic: "E08 smile (R)" },
+      { i: 20, r: "lips", n: "mouthFrownLeft", rng: "0–1", desc: "DAO + mentalis depression left.", artic: "E09 frown (L)" },
+      { i: 21, r: "lips", n: "mouthFrownRight", rng: "0–1", desc: "DAO + mentalis depression right.", artic: "E09 frown (R)" },
+      { i: 22, r: "lips", n: "mouthDimpleLeft", rng: "0–1", desc: "Buccinator contraction dimple left.", artic: "R02 skin_compression_cheek (L)" },
+      { i: 23, r: "lips", n: "mouthDimpleRight", rng: "0–1", desc: "Buccinator contraction dimple right.", artic: "R02 skin_compression_cheek (R)" },
+      { i: 24, r: "lips", n: "mouthStretchLeft", rng: "0–1", desc: "Risorius stretch left — tension, grimace.", artic: "E11 lip_press (L)" },
+      { i: 25, r: "lips", n: "mouthStretchRight", rng: "0–1", desc: "Risorius stretch right.", artic: "E11 lip_press (R)" },
+      { i: 26, r: "lips", n: "mouthPressLeft", rng: "0–1", desc: "Orbicularis oris isometric compression left.", artic: "E11 lip_press (L)" },
+      { i: 27, r: "lips", n: "mouthPressRight", rng: "0–1", desc: "Orbicularis oris isometric compression right.", artic: "E11 lip_press (R)" },
+      { i: 28, r: "lips", n: "mouthLeft_lipCorner", rng: "0–1", desc: "Lip corner retraction left — /i/ spreading.", artic: "S06 lip_spreading (L)" },
+      { i: 29, r: "lips", n: "mouthRight_lipCorner", rng: "0–1", desc: "Lip corner retraction right.", artic: "S06 lip_spreading (R)" },
+      { i: 30, r: "lips", n: "mouthUpperLipBiteLeft", rng: "0–1", desc: "Upper lip bites lower — habit/emotion.", artic: "S08 lower_lip_tuck (inverse)" },
+      { i: 31, r: "lips", n: "mouthUpperLipBiteRight", rng: "0–1", desc: "Upper lip bites lower right.", artic: "S08 lower_lip_tuck (inverse)" },
+      { i: 32, r: "lips", n: "mouthLowerLipBiteLeft", rng: "0–1", desc: "Lower lip tucked under upper — /f/ /v/ variant.", artic: "S08 lower_lip_tuck (L)" },
+      { i: 33, r: "lips", n: "mouthLowerLipBiteRight", rng: "0–1", desc: "Lower lip tucked under upper right.", artic: "S08 lower_lip_tuck (R)" },
+      { i: 34, r: "lips", n: "mouthApeLeft", rng: "0–1", desc: "Lip aperture stretch left — exaggerated open.", artic: "S04 lip_aperture (L)" },
+      { i: 35, r: "lips", n: "mouthApeRight", rng: "0–1", desc: "Lip aperture stretch right.", artic: "S04 lip_aperture (R)" },
+      { i: 36, r: "lips", n: "mouthOpen", rng: "0–1", desc: "General mouth opening combining jaw + lip aperture.", artic: "S01+S04" },
+      { i: 37, r: "lips", n: "mouthClose_tight", rng: "0–1", desc: "Tight lip seal with internal pressure — bilabial hold.", artic: "S07 lip_compression" },
+      { i: 38, r: "lips", n: "mouthTightenLeft", rng: "0–1", desc: "Orbicularis tension left.", artic: "S07 lip_compression (L)" },
+      { i: 39, r: "lips", n: "mouthTightenRight", rng: "0–1", desc: "Orbicularis tension right.", artic: "S07 lip_compression (R)" },
+      { i: 40, r: "lips", n: "mouthSuck", rng: "0–1", desc: "Lips pulled inward — intake breath, hesitation.", artic: "S05+S07 combined" },
+      { i: 41, r: "lips", n: "mouthBlow", rng: "0–1", desc: "Lips rounded and pushed forward — /w/ extreme, blowing.", artic: "S05 lip_rounding (max)" },
+      { i: 42, r: "lips", n: "mouthPuff_left", rng: "0–1", desc: "Cheek-lip puff left.", artic: "S23 cheek_compression (release, L)" },
+
+      { i: 43, r: "tongue", n: "tongueOut", rng: "0–1", desc: "Full tongue protrusion — interdental /θ/ /ð/ and extreme.", artic: "S18 tongue_protrusion" },
+      { i: 44, r: "tongue", n: "tongueUp", rng: "0–1", desc: "Tongue tip elevation toward palate.", artic: "S13 tongue_tip_raise" },
+      { i: 45, r: "tongue", n: "tongueDown", rng: "0–1", desc: "Tongue body depression — low vowels.", artic: "S11 tongue_height (low)" },
+      { i: 46, r: "tongue", n: "tongueLeft", rng: "0–1", desc: "Tongue lateral displacement left.", artic: "" },
+      { i: 47, r: "tongue", n: "tongueRight", rng: "0–1", desc: "Tongue lateral displacement right.", artic: "" },
+      { i: 48, r: "tongue", n: "tongueCurl", rng: "0–1", desc: "Tongue tip retroflexion.", artic: "S14 tongue_tip_curl" },
+      { i: 49, r: "tongue", n: "tongueFlat", rng: "0–1", desc: "Tongue body flattening — /l/ lateral.", artic: "S11 tongue_height (0)" },
+      { i: 50, r: "tongue", n: "tongueBulge", rng: "0–1", desc: "Tongue dorsum raise toward velum — velar stops.", artic: "S16 tongue_dorsum_raise" },
+
+      { i: 51, r: "cheeks", n: "cheekPuff", rng: "0–1", desc: "Bilateral cheek inflation — air pressure build-up.", artic: "S23 cheek_compression (release)" },
+      { i: 52, r: "cheeks", n: "cheekPuffLeft", rng: "0–1", desc: "Left cheek inflation.", artic: "S23 cheek_compression (L)" },
+      { i: 53, r: "cheeks", n: "cheekPuffRight", rng: "0–1", desc: "Right cheek inflation.", artic: "S23 cheek_compression (R)" },
+      { i: 54, r: "cheeks", n: "cheekSuck", rng: "0–1", desc: "Bilateral cheek retraction — buccinator pull.", artic: "" },
+      { i: 55, r: "cheeks", n: "cheekSuckLeft", rng: "0–1", desc: "Left cheek retraction.", artic: "" },
+      { i: 56, r: "cheeks", n: "cheekSuckRight", rng: "0–1", desc: "Right cheek retraction.", artic: "" },
+      { i: 57, r: "cheeks", n: "cheekRaiseLeft", rng: "0–1", desc: "Cheek body rises left — Duchenne subcomponent.", artic: "E07 eye_squint (L) driver" },
+      { i: 58, r: "cheeks", n: "cheekRaiseRight", rng: "0–1", desc: "Cheek body rises right.", artic: "E07 eye_squint (R) driver" },
+      { i: 59, r: "cheeks", n: "cheekSquintLeft", rng: "0–1", desc: "Infraorbital squint left.", artic: "E07 eye_squint (L)" },
+      { i: 60, r: "cheeks", n: "cheekSquintRight", rng: "0–1", desc: "Infraorbital squint right.", artic: "E07 eye_squint (R)" },
+
+      { i: 61, r: "nose", n: "noseSneerLeft", rng: "0–1", desc: "Levator labii superioris alaeque nasi — left sneer.", artic: "E10 sneer (L)" },
+      { i: 62, r: "nose", n: "noseSneerRight", rng: "0–1", desc: "LLSAN right sneer.", artic: "E10 sneer (R)" },
+      { i: 63, r: "nose", n: "nostrilFlareLeft", rng: "0–1", desc: "Left naris dilation — nasal airflow indicator.", artic: "S24 nostril_flare (L)" },
+      { i: 64, r: "nose", n: "nostrilFlareRight", rng: "0–1", desc: "Right naris dilation.", artic: "S24 nostril_flare (R)" },
+      { i: 65, r: "nose", n: "nostrilCompressLeft", rng: "0–1", desc: "Left nostril compression — disgust.", artic: "" },
+      { i: 66, r: "nose", n: "nostrilCompressRight", rng: "0–1", desc: "Right nostril compression.", artic: "" },
+      { i: 67, r: "nose", n: "noseWrinkleLeft", rng: "0–1", desc: "Procerus + nasalis wrinkle left — disgust.", artic: "E09 frown (partial)" },
+      { i: 68, r: "nose", n: "noseWrinkleRight", rng: "0–1", desc: "Procerus + nasalis wrinkle right.", artic: "E09 frown (partial)" },
+
+      { i: 69, r: "eyes", n: "eyeBlinkLeft", rng: "0–1", desc: "Full left eyelid closure — orbicularis oculi.", artic: "P05 boundary_marker (blink trigger)" },
+      { i: 70, r: "eyes", n: "eyeBlinkRight", rng: "0–1", desc: "Full right eyelid closure.", artic: "P05 boundary_marker (blink trigger)" },
+      { i: 71, r: "eyes", n: "eyeSquintLeft", rng: "0–1", desc: "Partial left lid closure — Duchenne smile marker.", artic: "E07 eye_squint (L)" },
+      { i: 72, r: "eyes", n: "eyeSquintRight", rng: "0–1", desc: "Partial right lid closure.", artic: "E07 eye_squint (R)" },
+      { i: 73, r: "eyes", n: "eyeWideLeft", rng: "0–1", desc: "Left upper lid retraction — alert, surprise.", artic: "E06 eye_widen (L)" },
+      { i: 74, r: "eyes", n: "eyeWideRight", rng: "0–1", desc: "Right upper lid retraction.", artic: "E06 eye_widen (R)" },
+      { i: 75, r: "eyes", n: "eyeLookUpLeft", rng: "0–1", desc: "Left gaze up.", artic: "E12 gaze_engagement (up)" },
+      { i: 76, r: "eyes", n: "eyeLookUpRight", rng: "0–1", desc: "Right gaze up.", artic: "E12 gaze_engagement (up)" },
+      { i: 77, r: "eyes", n: "eyeLookDownLeft", rng: "0–1", desc: "Left gaze down.", artic: "E12 gaze_engagement (down)" },
+      { i: 78, r: "eyes", n: "eyeLookDownRight", rng: "0–1", desc: "Right gaze down.", artic: "E12 gaze_engagement (down)" },
+      { i: 79, r: "eyes", n: "eyeLookInLeft", rng: "0–1", desc: "Left eye adducts (looks right).", artic: "E12 gaze_engagement" },
+      { i: 80, r: "eyes", n: "eyeLookInRight", rng: "0–1", desc: "Right eye adducts (looks left).", artic: "E12 gaze_engagement" },
+      { i: 81, r: "eyes", n: "eyeLookOutLeft", rng: "0–1", desc: "Left eye abducts (looks left).", artic: "E12 gaze_engagement" },
+      { i: 82, r: "eyes", n: "eyeLookOutRight", rng: "0–1", desc: "Right eye abducts (looks right).", artic: "E12 gaze_engagement" },
+      { i: 83, r: "eyes", n: "eyeUpperLidRaiseLeft", rng: "0–1", desc: "Levator palpebrae — additional lid lift left.", artic: "E06 eye_widen (L)" },
+      { i: 84, r: "eyes", n: "eyeUpperLidRaiseRight", rng: "0–1", desc: "Additional lid lift right.", artic: "E06 eye_widen (R)" },
+      { i: 85, r: "eyes", n: "eyeLowerLidRaiseLeft", rng: "0–1", desc: "Inferior orbicularis tightens below left eye.", artic: "E07 eye_squint (L)" },
+      { i: 86, r: "eyes", n: "eyeLowerLidRaiseRight", rng: "0–1", desc: "Inferior orbicularis tightens below right eye.", artic: "E07 eye_squint (R)" },
+      { i: 87, r: "eyes", n: "eyeTearLeft", rng: "0–1", desc: "Tear duct wetness/gloss control left.", artic: "" },
+      { i: 88, r: "eyes", n: "eyeTearRight", rng: "0–1", desc: "Tear duct wetness/gloss control right.", artic: "" },
+      { i: 89, r: "eyes", n: "eyePupilDilateLeft", rng: "-1–1", desc: "Left pupil dilation/constriction.", artic: "E02 arousal (proxy)" },
+      { i: 90, r: "eyes", n: "eyePupilDilateRight", rng: "-1–1", desc: "Right pupil dilation/constriction.", artic: "E02 arousal (proxy)" },
+      { i: 91, r: "eyes", n: "eyeDartsLeft", rng: "0–1", desc: "Micro-saccade left — instability, attention shift.", artic: "R05 micro_tremor" },
+      { i: 92, r: "eyes", n: "eyeDartsRight", rng: "0–1", desc: "Micro-saccade right.", artic: "R05 micro_tremor" },
+      { i: 93, r: "eyes", n: "eyeLidPressLeft", rng: "0–1", desc: "Tight lid press left — intense blink.", artic: "" },
+      { i: 94, r: "eyes", n: "eyeLidPressRight", rng: "0–1", desc: "Tight lid press right.", artic: "" },
+      { i: 95, r: "eyes", n: "eyeHollowLeft", rng: "0–1", desc: "Periorbital shadow depth left — fatigue.", artic: "" },
+      { i: 96, r: "eyes", n: "eyeHollowRight", rng: "0–1", desc: "Periorbital shadow depth right.", artic: "" },
+
+      { i: 97, r: "brow", n: "browInnerUpLeft", rng: "0–1", desc: "Left inner brow elevation — frontalis medial.", artic: "E04 brow_raise (L inner)" },
+      { i: 98, r: "brow", n: "browInnerUpRight", rng: "0–1", desc: "Right inner brow elevation.", artic: "E04 brow_raise (R inner)" },
+      { i: 99, r: "brow", n: "browOuterUpLeft", rng: "0–1", desc: "Left outer brow elevation — frontalis lateral.", artic: "E04 brow_raise (L outer)" },
+      { i: 100, r: "brow", n: "browOuterUpRight", rng: "0–1", desc: "Right outer brow elevation.", artic: "E04 brow_raise (R outer)" },
+      { i: 101, r: "brow", n: "browDownLeft", rng: "0–1", desc: "Left brow depression — corrugator + procerus.", artic: "E05 brow_furrow (L)" },
+      { i: 102, r: "brow", n: "browDownRight", rng: "0–1", desc: "Right brow depression.", artic: "E05 brow_furrow (R)" },
+      { i: 103, r: "brow", n: "browFurrowLeft", rng: "0–1", desc: "Left corrugator medial pull — worry crease.", artic: "E05 brow_furrow (L)" },
+      { i: 104, r: "brow", n: "browFurrowRight", rng: "0–1", desc: "Right corrugator medial pull.", artic: "E05 brow_furrow (R)" },
+      { i: 105, r: "brow", n: "browRaiseLeft", rng: "0–1", desc: "Full left brow arch elevation.", artic: "E04 brow_raise (L) + P01 f0" },
+      { i: 106, r: "brow", n: "browRaiseRight", rng: "0–1", desc: "Full right brow arch elevation.", artic: "E04 brow_raise (R) + P01 f0" },
+      { i: 107, r: "brow", n: "browLateralLeft", rng: "-1–1", desc: "Lateral brow displacement left.", artic: "" },
+      { i: 108, r: "brow", n: "browLateralRight", rng: "-1–1", desc: "Lateral brow displacement right.", artic: "" },
+      { i: 109, r: "brow", n: "browLowerLeft", rng: "0–1", desc: "Brow body lowering left without furrow.", artic: "E05 brow_furrow (L soft)" },
+      { i: 110, r: "brow", n: "browLowerRight", rng: "0–1", desc: "Brow body lowering right.", artic: "E05 brow_furrow (R soft)" },
+      { i: 111, r: "brow", n: "browPinchLeft", rng: "0–1", desc: "Medial brow pinch left — intense concentration.", artic: "E05 brow_furrow (L max)" },
+      { i: 112, r: "brow", n: "browPinchRight", rng: "0–1", desc: "Medial brow pinch right.", artic: "E05 brow_furrow (R max)" },
+
+      { i: 113, r: "neck", n: "neckTensionLeft", rng: "0–1", desc: "Left SCM/platysma engagement.", artic: "R03 neck_tension (L)" },
+      { i: 114, r: "neck", n: "neckTensionRight", rng: "0–1", desc: "Right SCM/platysma engagement.", artic: "R03 neck_tension (R)" },
+      { i: 115, r: "neck", n: "chinRaise", rng: "0–1", desc: "Mentalis + chin boss elevation.", artic: "E09 frown (chin)" },
+      { i: 116, r: "neck", n: "chinCompress", rng: "0–1", desc: "Chin dimple compression.", artic: "R01 skin_compression_jaw" },
+      { i: 117, r: "neck", n: "jawSecondary_jowl", rng: "0–1", desc: "Jowl droop with jaw opening.", artic: "R01 skin_compression_jaw" },
+      { i: 118, r: "neck", n: "throatSwallow", rng: "0–1", desc: "Larynx elevation during swallow.", artic: "R04 swallow_phase" },
+      { i: 119, r: "neck", n: "neckCordsLeft", rng: "0–1", desc: "Left neck cord visibility under tension.", artic: "R03 neck_tension (L)" },
+      { i: 120, r: "neck", n: "neckCordsRight", rng: "0–1", desc: "Right neck cord visibility.", artic: "R03 neck_tension (R)" },
+
+      { i: 121, r: "misc", n: "headNod", rng: "-1–1", desc: "Head pitch (up/down) — affirmative gesture.", artic: "P04 stress_marker" },
+      { i: 122, r: "misc", n: "headShake", rng: "-1–1", desc: "Head yaw (left/right) — negation gesture.", artic: "" },
+      { i: 123, r: "misc", n: "headTilt", rng: "-1–1", desc: "Head roll — empathy, attention.", artic: "" },
+      { i: 124, r: "misc", n: "headForward", rng: "-1–1", desc: "Head forward lean — engagement.", artic: "E12 gaze_engagement" },
+      { i: 125, r: "misc", n: "gazeH", rng: "-1–1", desc: "Horizontal gaze target — composite eye drive.", artic: "E12 gaze_engagement" },
+      { i: 126, r: "misc", n: "gazeV", rng: "-1–1", desc: "Vertical gaze target.", artic: "E12 gaze_engagement" },
+      { i: 127, r: "misc", n: "blinkRate", rng: "0–1", desc: "Spontaneous blink frequency modulator.", artic: "P05 boundary_marker" },
+      { i: 128, r: "misc", n: "breathChest", rng: "0–1", desc: "Chest rise envelope — respiratory.", artic: "P06 breath_phase" },
+      { i: 129, r: "misc", n: "breathShoulder", rng: "0–1", desc: "Shoulder rise with breath.", artic: "P06 breath_phase" },
+      { i: 130, r: "misc", n: "microTremor", rng: "0–1", desc: "High-frequency physiological tremor.", artic: "R05 micro_tremor" },
+      { i: 131, r: "misc", n: "idleSway", rng: "0–1", desc: "Low-frequency postural drift.", artic: "R06 idle_drift" },
+      { i: 132, r: "misc", n: "phoneme_viseme_blend", rng: "0–1", desc: "Legacy viseme weight — for backward-compat pipelines.", artic: "S layer (aggregated)" },
+      { i: 133, r: "misc", n: "emotionWeight", rng: "0–1", desc: "Global emotion blending multiplier.", artic: "E01–E03 VAD" },
+      { i: 134, r: "misc", n: "speakingIntensity", rng: "0–1", desc: "Overall motion amplitude scalar.", artic: "P02 energy" },
+      { i: 135, r: "misc", n: "characterStyleBias", rng: "0–1", desc: "Per-character animation style offset.", artic: "Mapping B calibration" },
+    ];
+
+    const REGION_MAP = {};
+    REGIONS.forEach(r => { REGION_MAP[r.id] = r; });
+
+    let activeRegion = "all";
+    let searchQ = "";
+    let expanded = null;
+
+    function norm(s) { return (s || "").toLowerCase(); }
+
+    function matches(c) {
+      if (activeRegion !== "all" && c.r !== activeRegion) return false;
+      if (!searchQ) return true;
+      const q = norm(searchQ);
+      return norm(c.n).includes(q) || norm(c.desc).includes(q) || norm(c.artic).includes(q) || norm(REGION_MAP[c.r]?.label).includes(q);
+    }
+
+    function render() {
+      const vis = CURVES.filter(matches);
+      document.getElementById("st-vis").textContent = vis.length;
+
+      const el = document.getElementById("content");
+      if (!vis.length) {
+        el.innerHTML = `<div class="empty">no curves match "${searchQ}"</div>`;
+        return;
+      }
+
+      const regionOrder = activeRegion === "all" ? REGIONS.map(r => r.id) : [activeRegion];
+      let html = "";
+
+      for (const rid of regionOrder) {
+        const chs = vis.filter(c => c.r === rid);
+        if (!chs.length) continue;
+        const rm = REGION_MAP[rid];
+        html += `<div class="region-block">
+      <div class="rh">
+        <span class="rbadge" style="background:${rm.color};color:${rm.textColor};border-color:${rm.borderColor}">${rm.label}</span>
+        <span class="rtitle">${rm.label} curves</span>
+        <span class="rsub">${rm.desc}</span>
+      </div>
+      <div class="cgrid">`;
+        for (const c of chs) {
+          const isOpen = expanded === c.i;
+          html += `<div class="cc${isOpen ? " open" : ""}" onclick="toggle(${c.i})">
+        <div class="ct">
+          <span class="cid">${String(c.i).padStart(3, "0")}</span>
+          <span class="cname" title="${c.n}">${c.n}</span>
+          ${c.artic ? `<span class="ctag">${c.artic.split(" ")[0]}</span>` : ""}
+          <span class="crange">${c.rng}</span>
+        </div>
+        <div class="cdet${isOpen ? " open" : ""}">
+          <div class="cdi">
+            ${c.desc}
+            ${c.artic ? `<div class="artic-note">ARTIC-48: ${c.artic}</div>` : ""}
+          </div>
+        </div>
+      </div>`;
+        }
+        html += `</div></div>`;
+      }
+      el.innerHTML = html;
+    }
+
+    function toggle(id) {
+      expanded = expanded === id ? null : id;
+      render();
+    }
+
+    function buildSidebar() {
+      const el = document.getElementById("sidebar");
+
+      // "All" item
+      const allItem = document.createElement("div");
+      allItem.className = "nav-item active";
+      allItem.dataset.r = "all";
+      allItem.innerHTML = `
+    <div class="nav-dot" style="background:#4a9eff;opacity:.5"></div>
+    <span class="nav-name">All regions</span>
+    <span class="nav-count">135</span>
+  `;
+      el.appendChild(allItem);
+
+      REGIONS.forEach(r => {
+        const count = CURVES.filter(c => c.r === r.id).length;
+        const item = document.createElement("div");
+        item.className = "nav-item";
+        item.dataset.r = r.id;
+        item.innerHTML = `
+      <div class="nav-dot" style="background:${r.textColor}"></div>
+      <span class="nav-name">${r.label}</span>
+      <span class="nav-count">${count}</span>
+    `;
+        el.appendChild(item);
+      });
+
+      el.addEventListener("click", e => {
+        const item = e.target.closest(".nav-item");
+        if (!item) return;
+        activeRegion = item.dataset.r;
+        expanded = null;
+        el.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.r === activeRegion));
+        render();
+      });
+    }
+
+    document.getElementById("srch").addEventListener("input", e => {
+      searchQ = e.target.value;
+      expanded = null;
+      render();
+    });
+
+    buildSidebar();
+    render();
+  </script>
+</body>
+
+</html>
